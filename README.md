@@ -1,4 +1,5 @@
 # next-square-react-afterpay
-A demo app using Square's webpay api with a react wrapper on top of next.js
 
-Full README [here](https://github.com/bakarih/next-square-react-afterpay/blob/main/react-square-webpay-next/README.md).
+Demo app — Square Web Payments SDK with Credit Card, ACH, and Afterpay/Clearpay on Next.js 16 (App Router) + TypeScript + Tailwind CSS v4.
+
+→ **[Full README](./react-square-webpay-next/README.md)** — architecture, Square sandbox setup, business case for BNPL in QSR, test cards.

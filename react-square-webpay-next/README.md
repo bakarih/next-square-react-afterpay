@@ -1,54 +1,173 @@
-This is an app we can use for integrating the Square Web Payments SDK with React in a scalable and performant way. This will allow us to take multiple payment types from our client side application. This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app). Uses components from [`react-square-web-payments-sdk`](https://github.com/weareseeed/react-square-web-payments-sdk). 
+# Square Web Payments SDK — Next.js Demo
 
-Requires: 
+A modernized demo app integrating Square's Web Payments SDK with Next.js 16 and React 19. Supports **Credit/Debit Card**, **ACH Direct Debit**, and is architected to add **Afterpay/Clearpay** (built-in BNPL for QSR catering and large group orders).
 
-- a Square access token
-- a locationId and 
-- applicationId 
+---
 
-from your [Square Developer Account](https://squareup.com/signup/us?lang_code=en-us&country_code=us&return_to=https%3A%2F%2Fdeveloper.squareup.com%2Fapps%2Fsq0idp-tlAwlpPxRhMrfYrwlxvCHg%2Fsettings&v=developer).
+## Tech Stack
 
-Please use
-sandbox versions of these three values.  
+| Layer | Choice |
+|---|---|
+| Framework | Next.js 16 (App Router) |
+| Language | TypeScript 6 (strict mode) |
+| Styling | Tailwind CSS v4 |
+| Payments | Square Web Payments SDK + `react-square-web-payments-sdk` |
+| Server SDK | `square` Node.js SDK |
 
-Click [here](https://streamyard.com/zzc66bv9ijj3) for a video walkthrough.
+---
 
-## Getting Started
+## Architecture
 
-First, install node packages with ```npm install```
-
-Then run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
+```
+app/
+├── layout.tsx              # Root Server Component — Tailwind body styles, metadata
+├── page.tsx                # Server Component — page shell and heading
+├── globals.css             # Tailwind v4 entry (@import 'tailwindcss')
+├── components/
+│   └── PaymentFormClient.tsx   # 'use client' — mounts Square's payment iframes
+└── api/
+    └── pay/
+        └── route.ts        # Route Handler (POST) — calls Square Payments API server-side
 ```
 
-TIP: Make sure you are running these commands from `next-square-react-afterpay/react-square-webpay-next`
+### Why the split between Server and Client Components?
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Square's `PaymentForm` mounts PCI-compliant **iframes** into the DOM at runtime — it needs access to `window` and browser APIs, so it **must** be a Client Component. The wrapping page stays a Server Component (no JS shipped for the shell), and the Route Handler keeps your `SQUARE_ACCESS_TOKEN` on the server where it can never be exposed to the browser.
 
-You can continue editing the page by modifying `pages/index.js`. The page auto-updates as you edit the file.
+```
+Browser                        Server
+───────────────────────────────────────────────
+page.tsx (SC)                  app/api/pay/route.ts
+└── PaymentFormClient (CC)     └── paymentsApi.createPayment()
+    └── Square iframes (PCI)       └── SQUARE_ACCESS_TOKEN (never leaves server)
+```
 
-[API routes](https://nextjs.org/docs/api-routes/introduction) can be accessed on [http://localhost:3000/api/pay](http://localhost:3000/api/pay). This endpoint can be edited in `pages/api/pay.js`.
+### Payment flow
 
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/api-routes/introduction) instead of React pages.
+1. User fills in card/ACH details inside Square's PCI iframe.
+2. Square tokenizes the data client-side → returns a `TokenResult` with a short-lived `sourceId`.
+3. `cardTokenizeResponseReceived` fires → `fetch('/api/pay', { sourceId })`.
+4. Route Handler calls `paymentsApi.createPayment({ sourceId, amountMoney })` with your server-side access token.
+5. Square processes the payment and returns a `Payment` object.
 
-## Learn More
+---
 
-To learn more about Next.js or Square APIs, take a look at the following resources:
+## Payment Methods
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-- [Square APIs](https://developer.squareup.com/) - the home for Square APIs, SDKs, docs, and tutorials.
-- [React Square Web Payments wrapper](https://react-square-payments.weareseeed.com/docs) - docs for a community-created library of components that wraps
-- the Square Webpay SDK functionality
+### Credit / Debit Card
+Standard card entry via Square's iframe. PCI DSS SAQ A compliant — your server never sees raw card data.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
+### ACH Direct Debit
+Bank account payments via Square + [Plaid Link](https://plaid.com/products/auth/). The user authenticates their bank through Plaid's hosted UI. Good for large B2B transactions where card processing fees are prohibitive.
 
-## Deploy on Vercel
+### Afterpay / Clearpay (BNPL) — architecture ready
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+> **Why this matters for QSR (Quick Service Restaurants)**
+>
+> Buy Now, Pay Later isn't just for retail. A catering order for a corporate lunch or a large group reservation can easily run $500–$2,000. Afterpay lets the business pay over 4 interest-free installments — reducing cart abandonment and increasing average order value. Square's SDK includes an `<Afterpay />` component that wires directly into this demo's existing `PaymentForm` wrapper.
 
-Check out the [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+To enable Afterpay, add the component inside `PaymentFormClient.tsx`:
+
+```tsx
+import { Afterpay, PaymentForm } from 'react-square-web-payments-sdk';
+
+// Inside <PaymentForm>, add createPaymentRequest:
+<PaymentForm
+  createPaymentRequest={() => ({
+    countryCode: 'US',
+    currencyCode: 'USD',
+    total: { amount: '100.00', label: 'Catering Order' },
+  })}
+  ...
+>
+  <CreditCard />
+  <Afterpay />
+</PaymentForm>
+```
+
+Afterpay is available in: US, CA, AU, NZ, GB (as Clearpay), FR, ES, IT.
+
+---
+
+## Setup
+
+### 1. Get Square sandbox credentials
+
+1. Create a free account at [developer.squareup.com](https://developer.squareup.com).
+2. Create an application → go to the **Sandbox** tab.
+3. Copy your **Sandbox Access Token**, **Application ID**, and **Location ID**.
+
+### 2. Configure environment variables
+
+```bash
+cp .env.local.example .env.local
+```
+
+Edit `.env.local`:
+
+```env
+# Server-side only — NEVER prefix with NEXT_PUBLIC_
+SQUARE_ACCESS_TOKEN=EAAAl...
+
+# Client-side — exposed to the browser, used by Square's JS SDK
+NEXT_PUBLIC_SQUARE_APP_ID=sandbox-sq0idb-...
+NEXT_PUBLIC_SQUARE_LOCATION_ID=L...
+```
+
+> **Why two different tokens?**
+> `SQUARE_ACCESS_TOKEN` is a secret that signs server-side API calls. `NEXT_PUBLIC_SQUARE_APP_ID` and `NEXT_PUBLIC_SQUARE_LOCATION_ID` are public identifiers passed to Square's browser SDK to initialize the payment iframes. Mixing these up is a common security mistake.
+
+### 3. Run the dev server
+
+```bash
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+### 4. Test cards (sandbox only)
+
+| Scenario | Card number |
+|---|---|
+| Successful payment | `4111 1111 1111 1111` |
+| Declined | `4000 0000 0000 0002` |
+| Insufficient funds | `4000 0000 0000 9995` |
+
+Use any future expiry date, any 3-digit CVV, and any 5-digit ZIP.
+
+---
+
+## Scripts
+
+```bash
+npm run dev      # Start dev server (http://localhost:3000)
+npm run build    # Production build
+npm run start    # Serve production build
+npm run lint     # ESLint
+```
+
+---
+
+## Project Layout
+
+```
+.
+├── react-square-webpay-next/   # Next.js application
+│   ├── app/                    # App Router (layouts, pages, route handlers)
+│   ├── types/                  # env.d.ts — typed process.env
+│   ├── next.config.ts          # Next.js config (TypeScript)
+│   ├── postcss.config.mjs      # Tailwind v4 PostCSS plugin
+│   ├── tsconfig.json           # TypeScript strict config
+│   └── .env.local.example      # Environment variable template
+└── README.md                   # This file
+```
+
+---
+
+## Security Notes
+
+- `SQUARE_ACCESS_TOKEN` is **server-side only**. It never reaches the browser.
+- Square's payment iframes are loaded from `squareup.com` — your app never handles raw card data (SAQ A).
+- `.env.local` is gitignored. Never commit real credentials.
+- The demo uses `Environment.Sandbox` — to go live, change to `Environment.Production` and swap credentials.
