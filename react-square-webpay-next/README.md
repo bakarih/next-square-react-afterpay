@@ -214,6 +214,20 @@ Key `wrangler.jsonc` settings:
 
 ---
 
+## Docs
+
+| Document | Description |
+|---|---|
+| [Architecture](./docs/architecture.md) | Mermaid system-context, component, sequence, and data-flow diagrams |
+| [ADR index](./docs/adr/README.md) | All architecture decision records |
+| [ADR 0001](./docs/adr/0001-nextjs-app-router.md) | Why App Router over Pages Router |
+| [ADR 0002](./docs/adr/0002-cloudflare-workers.md) | Why Cloudflare Workers |
+| [ADR 0003](./docs/adr/0003-server-client-pci-split.md) | Server/Client split for PCI SAQ-A |
+| [ADR 0004](./docs/adr/0004-square-sdk-bigint.md) | Square SDK v44 BigInt serialization |
+| [ADR 0005](./docs/adr/0005-playwright-e2e.md) | Playwright for E2E testing |
+
+---
+
 ## CI/CD
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on every push to `main`, `feature/**`, and `step/**`:
