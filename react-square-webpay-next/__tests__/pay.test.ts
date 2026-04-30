@@ -73,11 +73,13 @@ describe('POST /api/pay', () => {
     expect(first[0].idempotencyKey).not.toBe(second[0].idempotencyKey);
   });
 
-  it('propagates Square SDK errors as unhandled rejections (callers handle them)', async () => {
+  it('returns 500 with an error message when Square SDK throws', async () => {
     mockCreate.mockRejectedValueOnce(new Error('Square API error'));
 
-    await expect(POST(makeRequest({ sourceId: 'bad_tok' }))).rejects.toThrow(
-      'Square API error'
-    );
+    const response = await POST(makeRequest({ sourceId: 'bad_tok' }));
+    const data = await response.json();
+
+    expect(response.status).toBe(500);
+    expect(data.error).toContain('Square API error');
   });
 });
