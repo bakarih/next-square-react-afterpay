@@ -1,0 +1,56 @@
+name: Share Feedback
+description: Tell us about your experience with the Square Payments Demo
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to share your feedback! This helps us improve the demo.
+
+  - type: dropdown
+    id: role
+    attributes:
+      label: Your role
+      options:
+        - Developer / Engineer
+        - Product Manager
+        - Designer
+        - Student / Learning
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-worked
+    attributes:
+      label: What worked well?
+      description: What did you find useful or well-designed?
+      placeholder: e.g. "The Server/Client component split made sense immediately."
+    validations:
+      required: true
+
+  - type: textarea
+    id: improvements
+    attributes:
+      label: What could be improved?
+      description: What was confusing, missing, or frustrating?
+      placeholder: e.g. "The ACH flow needs more documentation."
+
+  - type: dropdown
+    id: overall
+    attributes:
+      label: Overall impression
+      options:
+        - "⭐⭐⭐⭐⭐ — Excellent"
+        - "⭐⭐⭐⭐ — Good"
+        - "⭐⭐⭐ — OK"
+        - "⭐⭐ — Needs work"
+        - "⭐ — Not useful"
+    validations:
+      required: true
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Anything else?
+      description: Additional context, links, or suggestions.

@@ -1,0 +1,61 @@
+name: Report a Bug
+description: Something isn't working as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Please fill in as much detail as you can.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug.
+      placeholder: e.g. "Clicking Pay shows a 500 error in the console."
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+      placeholder: e.g. "A JSON alert showing status: COMPLETED."
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the demo at ...
+        2. Enter card number ...
+        3. Click Pay
+        4. See error
+    validations:
+      required: true
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Where did you encounter this?
+      options:
+        - Live demo (square-payments-demo.vocaljazz32.workers.dev)
+        - Local dev (next dev)
+        - Cloudflare Workers preview (wrangler dev)
+    validations:
+      required: true
+
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: e.g. Chrome 124, Safari 17
+
+  - type: textarea
+    id: console
+    attributes:
+      label: Console errors (if any)
+      description: Paste any relevant browser console output.
+      render: shell
