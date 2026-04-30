@@ -1,4 +1,3 @@
-import type { NextApiRequest, NextApiResponse } from 'next';
 import type { ApiResponse, CreatePaymentResponse } from 'square';
 import { Client, Environment } from 'square';
 import { randomUUID } from 'crypto';
@@ -13,16 +12,8 @@ const { paymentsApi } = new Client({
   environment: Environment.Sandbox,
 });
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse<CreatePaymentResponse | { error: string }>
-) {
-  if (req.method !== 'POST') {
-    res.status(405).json({ error: 'Method not allowed' });
-    return;
-  }
-
-  const { sourceId } = req.body as { sourceId: string };
+export async function POST(request: Request) {
+  const { sourceId } = (await request.json()) as { sourceId: string };
 
   const response: ApiResponse<CreatePaymentResponse> =
     await paymentsApi.createPayment({
@@ -34,5 +25,5 @@ export default async function handler(
       },
     });
 
-  res.status(200).json(response.result);
+  return Response.json(response.result);
 }

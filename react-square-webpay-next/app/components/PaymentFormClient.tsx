@@ -1,7 +1,9 @@
+'use client';
+
 import type { TokenResult, VerifyBuyerResponseDetails } from '@square/web-sdk';
 import { Ach, CreditCard, PaymentForm } from 'react-square-web-payments-sdk';
 
-export default function MyPaymentForm() {
+export default function PaymentFormClient() {
   const handleTokenize = async (
     token: TokenResult,
     _buyer?: VerifyBuyerResponseDetails | null
@@ -16,8 +18,8 @@ export default function MyPaymentForm() {
 
   return (
     <PaymentForm
-      applicationId={process.env.NEXT_PUBLIC_SQUARE_APP_ID}
-      locationId={process.env.NEXT_PUBLIC_SQUARE_LOCATION_ID}
+      applicationId={process.env.NEXT_PUBLIC_SQUARE_APP_ID!}
+      locationId={process.env.NEXT_PUBLIC_SQUARE_LOCATION_ID!}
       cardTokenizeResponseReceived={handleTokenize}
     >
       <CreditCard />
