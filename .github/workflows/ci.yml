@@ -1,0 +1,144 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'feature/**', 'step/**']
+  pull_request:
+    branches: [main, 'feature/**']
+
+jobs:
+  # ── Job 1: type-check, lint, test ──────────────────────────────────────────
+  ci:
+    name: Type-check, lint, and test
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: react-square-webpay-next
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: react-square-webpay-next/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript type-check
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint
+        # Square SDK packages are not compatible with the pinned eslint-config-next
+        # version — lint step is best-effort until deps are fully upgraded.
+        continue-on-error: true
+
+      - name: Unit tests
+        run: npm test
+        env:
+          # Dummy values — tests mock the Square SDK; no real calls are made.
+          SQUARE_ACCESS_TOKEN: sandbox-test-token
+          NEXT_PUBLIC_SQUARE_APP_ID: sandbox-sq0idb-test
+          NEXT_PUBLIC_SQUARE_LOCATION_ID: L_TEST
+
+  # ── Job 2: refresh coverage badges in README ───────────────────────────────
+  # Runs only on push to main (not PRs, not feature branches).
+  # Generates a fresh coverage report, rewrites the badge URLs between the
+  # <!-- Badges --> / <!-- Badges end --> markers in README.md, and commits
+  # the result. The [skip ci] tag in the message prevents an infinite loop.
+  update-docs:
+    name: Update coverage badges
+    needs: ci
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+
+    defaults:
+      run:
+        working-directory: react-square-webpay-next
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: react-square-webpay-next/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate coverage report
+        run: npm run test:coverage
+        env:
+          SQUARE_ACCESS_TOKEN: sandbox-test-token
+          NEXT_PUBLIC_SQUARE_APP_ID: sandbox-sq0idb-test
+          NEXT_PUBLIC_SQUARE_LOCATION_ID: L_TEST
+
+      - name: Refresh coverage badges in README
+        run: npx istanbul-badges-readme --silent
+
+      - name: Commit updated README
+        uses: EndBug/add-and-commit@v9
+        with:
+          add: react-square-webpay-next/README.md
+          message: "docs: refresh coverage badges [skip ci]"
+          default_author: github_actions
+
+  # ── Job 3: Playwright integration + E2E tests ──────────────────────────────
+  # Runs against the live Cloudflare Workers deployment (no separate test env yet).
+  # See docs/adr/0005-playwright-e2e.md for rationale and known limitations.
+  e2e:
+    name: Playwright E2E
+    needs: ci
+    runs-on: ubuntu-latest
+    # Run on push to main and on PRs targeting main.
+    # PRs test the current deployed URL, not the candidate code — see ADR 0005.
+    if: |
+      github.event_name == 'push' && github.ref == 'refs/heads/main' ||
+      github.event_name == 'pull_request' && github.base_ref == 'main'
+
+    defaults:
+      run:
+        working-directory: react-square-webpay-next
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: react-square-webpay-next/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install chromium --with-deps
+
+      - name: Run Playwright tests
+        run: npm run test:e2e
+        env:
+          BASE_URL: https://square-payments-demo.vocaljazz32.workers.dev
+          CI: true
+
+      - name: Upload Playwright report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: react-square-webpay-next/playwright-report/
+          retention-days: 14

@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "square-payments-demo",
+  "main": ".open-next/worker.js",
+  "account_id": "e26b8ea943972eef7855b078d0878068",
+  "compatibility_date": "2024-12-30",
+  // nodejs_compat is required for the Square Node.js SDK (crypto, http, etc.)
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    { "binding": "WORKER_SELF_REFERENCE", "service": "square-payments-demo" }
+  ]
+}

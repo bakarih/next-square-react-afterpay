@@ -8,6 +8,9 @@
 
 # testing
 /coverage
+coverage/
+/playwright-report/
+/test-results/
 
 # next.js
 /.next/
@@ -31,3 +34,9 @@ yarn-error.log*
 
 # vercel
 .vercel
+
+# TypeScript incremental build cache
+tsconfig.tsbuildinfo
+
+# OpenNext / Cloudflare build output
+.open-next/
