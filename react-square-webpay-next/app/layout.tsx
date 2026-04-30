@@ -1,5 +1,6 @@
 import type React from 'react';
 import './globals.css';
+import FeedbackButton from './components/FeedbackButton';
 
 export const metadata = {
   title: 'Square Payments Demo',
@@ -11,6 +12,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body className="min-h-screen bg-gray-50 text-gray-900 antialiased">
         {children}
+        <FeedbackButton />
       </body>
     </html>
   );

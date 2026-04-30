@@ -1,0 +1,53 @@
+name: Suggest a Feature
+description: Have an idea for improving the demo?
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        We'd love to hear your ideas. The more specific, the better.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the gap or pain point.
+      placeholder: e.g. "There's no example of how to add Afterpay to an existing cart."
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Describe the ideal solution
+      description: What would the feature look like when done?
+      placeholder: e.g. "A second page that shows a product card with an Afterpay button."
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which area does this touch?
+      options:
+        - Payment methods (Card, ACH, Afterpay)
+        - API / Route Handler
+        - UI / Styling
+        - Documentation / README
+        - Testing (Jest / Playwright)
+        - CI/CD / Deployment
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you've considered
+      description: Other approaches or workarounds you've thought of.
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional context
+      description: Links, screenshots, or other relevant information.
