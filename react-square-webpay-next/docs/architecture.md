@@ -28,10 +28,10 @@ graph TB
     CC -->|initialises| WEB_SDK
     WEB_SDK -->|injects| SQ_IFRAME
     SQ_IFRAME -->|tokenises card → sourceId| CC
-    CC -->|POST /api/pay<br/>{ sourceId }| ROUTE
-    ROUTE -->|payments.create<br/>SQUARE_ACCESS_TOKEN| PAYMENTS_API
+    CC -->|POST /api/pay| ROUTE
+    ROUTE -->|payments.create| PAYMENTS_API
     PAYMENTS_API -->|Payment object| ROUTE
-    ROUTE -->|200 { status: COMPLETED }| CC
+    ROUTE -->|200 COMPLETED| CC
 ```
 
 ---
@@ -145,8 +145,8 @@ graph TB
     PR -->|triggers| CI
     CI -->|type-check + lint + unit tests| CI
     MAIN -->|push triggers| CI
-    CI -->|update-docs job<br/>refresh README badges| MAIN
-    MAIN -->|npx wrangler deploy<br/>manual or CD step| WORKER
+    CI -->|update-docs: refresh README badges| MAIN
+    MAIN -->|wrangler deploy| WORKER
     WORKER --- ASSETS
     WORKER --- SECRET
 ```
