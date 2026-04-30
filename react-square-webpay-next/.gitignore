@@ -34,3 +34,6 @@ yarn-error.log*
 
 # TypeScript incremental build cache
 tsconfig.tsbuildinfo
+
+# OpenNext / Cloudflare build output
+.open-next/

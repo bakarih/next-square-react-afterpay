@@ -3,18 +3,18 @@
  *
  * Strategy: mock the `square` module so no real network calls are made.
  * We test the Route Handler's logic — correct status codes, JSON shape,
- * and that createPayment is called with the right args.
+ * and that payments.create is called with the right args.
  */
 
 // ── Mocks (must be declared before any imports that use them) ───────────────
 
-const mockCreatePayment = jest.fn();
+const mockCreate = jest.fn();
 
 jest.mock('square', () => ({
-  Client: jest.fn(() => ({
-    paymentsApi: { createPayment: mockCreatePayment },
+  SquareClient: jest.fn(() => ({
+    payments: { create: mockCreate },
   })),
-  Environment: { Sandbox: 'sandbox' },
+  SquareEnvironment: { Sandbox: 'https://connect.squareupsandbox.com' },
 }));
 
 // ── Subject under test ───────────────────────────────────────────────────────
@@ -38,15 +38,13 @@ describe('POST /api/pay', () => {
     jest.clearAllMocks();
   });
 
-  it('calls createPayment with the sourceId from the request body', async () => {
-    mockCreatePayment.mockResolvedValueOnce({
-      result: { payment: { id: 'pay_123', status: 'COMPLETED' } },
-    });
+  it('calls payments.create with the sourceId from the request body', async () => {
+    mockCreate.mockResolvedValueOnce({ payment: { id: 'pay_123', status: 'COMPLETED' } });
 
     await POST(makeRequest({ sourceId: 'tok_abc' }));
 
-    expect(mockCreatePayment).toHaveBeenCalledTimes(1);
-    const [args] = mockCreatePayment.mock.calls;
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+    const [args] = mockCreate.mock.calls;
     expect(args[0]).toMatchObject({
       sourceId: 'tok_abc',
       amountMoney: { currency: 'USD', amount: BigInt(100) },
@@ -56,7 +54,7 @@ describe('POST /api/pay', () => {
 
   it('returns 200 with the payment result on success', async () => {
     const paymentResult = { payment: { id: 'pay_123', status: 'COMPLETED' } };
-    mockCreatePayment.mockResolvedValueOnce({ result: paymentResult });
+    mockCreate.mockResolvedValueOnce(paymentResult);
 
     const response = await POST(makeRequest({ sourceId: 'tok_abc' }));
     const data = await response.json();
@@ -66,17 +64,17 @@ describe('POST /api/pay', () => {
   });
 
   it('uses a unique idempotencyKey on each call', async () => {
-    mockCreatePayment.mockResolvedValue({ result: {} });
+    mockCreate.mockResolvedValue({ payment: {} });
 
     await POST(makeRequest({ sourceId: 'tok_1' }));
     await POST(makeRequest({ sourceId: 'tok_2' }));
 
-    const [first, second] = mockCreatePayment.mock.calls;
+    const [first, second] = mockCreate.mock.calls;
     expect(first[0].idempotencyKey).not.toBe(second[0].idempotencyKey);
   });
 
   it('propagates Square SDK errors as unhandled rejections (callers handle them)', async () => {
-    mockCreatePayment.mockRejectedValueOnce(new Error('Square API error'));
+    mockCreate.mockRejectedValueOnce(new Error('Square API error'));
 
     await expect(POST(makeRequest({ sourceId: 'bad_tok' }))).rejects.toThrow(
       'Square API error'

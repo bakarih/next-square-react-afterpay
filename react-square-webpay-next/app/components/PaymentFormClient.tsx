@@ -5,13 +5,18 @@ import { Ach, CreditCard, PaymentForm } from 'react-square-web-payments-sdk';
 
 export default function PaymentFormClient() {
   const handleTokenize = async (
-    token: TokenResult,
+    result: TokenResult,
     _buyer?: VerifyBuyerResponseDetails | null
   ) => {
+    // Narrow the discriminated union — only SuccessfulTokenResult has `.token`
+    if (result.status !== 'OK') {
+      alert(`Payment failed: ${result.status}`);
+      return;
+    }
     const response = await fetch('/api/pay', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sourceId: token.token }),
+      body: JSON.stringify({ sourceId: result.token }),
     });
     alert(JSON.stringify(await response.json(), null, 2));
   };
